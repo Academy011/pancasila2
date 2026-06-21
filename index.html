@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CBT ANBK - D'Ajiks Academy</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true
+            },
+            options: {
+                ignoreHtmlClass: 'tex2jax_ignore',
+                processHtmlClass: 'tex2jax_process'
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-blue-200 text-slate-800">
+
+    <div id="login-page" class="flex-grow flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg shadow-xl border border-slate-200 w-full max-w-md p-6 md:p-8 space-y-6">
+            <div class="text-center space-y-2">
+                <div class="inline-flex p-3 bg-blue-50 text-blue-600 rounded-full font-bold text-xl">DA</div>
+                <h1 class="text-2xl font-bold text-slate-800">D'Ajiks Academy</h1>
+                <p class="text-sm text-slate-500">Asesmen Nasional Berbasis Komputer (Simulasi)</p>
+            </div>
+            
+            <form id="login-form" onsubmit="startExam(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Nama Lengkap Peserta</label>
+                    <input type="text" id="username" required autocomplete="off"
+                        class="w-full px-4 py-2.5 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all" 
+                        placeholder="Masukkan nama Anda...">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Mata Ujian</label>
+                    <input type="text" disabled value="Kompilasi Master TWK SKD (25 Soal)" 
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-md text-slate-500 font-medium">
+                </div>
+                <button type="submit" 
+                    class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-md shadow-md hover:shadow-lg transition-all transform active:scale-[0.98]">
+                    Mulai Ujian
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div id="exam-page" class="hidden flex-grow flex flex-col h-screen overflow-hidden">
+        
+        <header class="bg-[#38bdf8] text-slate-900 shadow-md px-4 py-3 md:px-6 flex flex-wrap items-center justify-between gap-2 border-b-4 border-blue-400 shrink-0">
+            <div class="flex items-center space-x-3">
+                <div class="bg-white/80 p-1 rounded font-bold text-xs text-blue-900 hidden sm:inline-block">CBT</div>
+                <div>
+                    <span class="text-xs font-semibold block tracking-wider uppercase opacity-80">Situs Resmi</span>
+                    <h2 class="font-bold text-base md:text-lg text-blue-950">D'Ajiks Academy</h2>
+                </div>
+            </div>
+            <div class="flex items-center space-x-6">
+                <div class="text-right">
+                    <span class="text-xs block opacity-80 font-medium">Peserta:</span>
+                    <span id="display-name" class="font-bold text-sm md:text-base text-blue-950">-</span>
+                </div>
+                <div class="bg-slate-900 text-yellow-400 px-4 py-2 rounded shadow-inner font-mono text-center min-w-[100px]">
+                    <span class="text-[10px] block text-slate-400 font-sans tracking-wide uppercase">Sisa Waktu</span>
+                    <span id="timer" class="text-lg md:text-xl font-bold">20:00</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex-grow flex flex-col lg:flex-row overflow-hidden relative">
+            
+            <main class="flex-grow overflow-y-auto p-4 md:p-6 pb-24 lg:pb-6 flex flex-col space-y-6 tex2jax_process">
+                <div class="flex items-center justify-between bg-white border border-slate-200 px-4 py-2 rounded-md shadow-sm shrink-0">
+                    <span class="text-sm font-bold text-slate-700">SOAL NOMOR: <span id="current-question-title" class="text-blue-600 text-lg">1</span></span>
+                    <span id="status-ragu-badge" class="hidden bg-yellow-100 text-yellow-800 border border-yellow-300 text-xs px-2.5 py-0.5 rounded font-bold">Ragu-Ragu</span>
+                </div>
+
+                <div class="bg-white border border-slate-200 rounded-lg shadow-sm p-5 md:p-6 flex-grow space-y-6">
+                    <div id="question-text" class="text-slate-800 text-base md:text-lg leading-relaxed font-medium">
+                        </div>
+                    
+                    <div id="options-container" class="space-y-3">
+                        </div>
+                </div>
+            </main>
+
+            <aside class="w-full lg:w-80 bg-white border-t lg:border-t-0 lg:border-l border-slate-200 p-4 shrink-0 flex flex-col h-[280px] sm:h-[220px] lg:h-full lg:max-h-full">
+                <div class="text-sm font-bold text-slate-700 mb-3 flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span>Navigasi Soal</span>
+                    <span class="text-xs font-normal text-slate-500" id="progress-text">0 / 25 Terjawab</span>
+                </div>
+                
+                <div id="number-grid" class="grid grid-cols-5 sm:grid-cols-10 lg:grid-cols-5 gap-2 overflow-y-auto flex-grow custom-scrollbar pr-1">
+                    </div>
+
+                <div class="grid grid-cols-3 gap-1 text-[10px] md:text-xs mt-3 pt-2 border-t border-slate-100 text-center font-medium shrink-0">
+                    <div class="p-1 bg-slate-100 text-slate-700 rounded border border-slate-200">Belum</div>
+                    <div class="p-1 bg-green-600 text-white rounded shadow-sm">Selesai</div>
+                    <div class="p-1 bg-yellow-500 text-white rounded shadow-sm">Ragu</div>
+                </div>
+            </aside>
+        </div>
+
+        <footer class="bg-slate-50 border-t border-slate-200 px-4 py-3 md:px-6 flex items-center justify-between shrink-0 shadow-lg z-10">
+            <button onclick="prevQuestion()" id="btn-prev"
+                class="px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white text-xs md:text-sm font-bold rounded shadow transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+                &larr; SOAL SEBELUMNYA
+            </button>
+            
+            <button onclick="toggleRagu()" id="btn-ragu"
+                class="px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-white text-xs md:text-sm font-bold rounded shadow transition-all transform active:scale-95">
+                RAGU-RAGU
+            </button>
+            
+            <button onclick="nextQuestion()" id="btn-next"
+                class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs md:text-sm font-bold rounded shadow transition-all transform active:scale-95">
+                SOAL BERIKUTNYA &rarr;
+            </button>
+        </footer>
+    </div>
+
+    <div id="result-page" class="hidden flex-grow container mx-auto max-w-4xl p-4 md:p-6 space-y-6 overflow-y-auto pb-12">
+        <div class="bg-white rounded-lg shadow-xl border border-slate-200 p-6 text-center space-y-4">
+            <h2 class="text-2xl md:text-3xl font-bold text-slate-800">Hasil Evaluasi Ujian</h2>
+            <p class="text-slate-600 font-medium">Terima kasih <span id="result-name" class="text-blue-600 font-bold"></span>, Anda telah menyelesaikan sesi ujian siber.</p>
+            
+            <div class="inline-flex flex-col items-center justify-center p-6 bg-blue-50 border border-blue-100 rounded-full w-40 h-40 mx-auto">
+                <span class="text-xs uppercase tracking-wider text-blue-700 font-bold">Skor Akhir</span>
+                <span id="final-score" class="text-4xl font-extrabold text-blue-900">0</span>
+                <span class="text-xs text-slate-500 mt-1" id="score-ratio">0 / 25 Benar</span>
+            </div>
+        </div>
+
+        <h3 class="text-xl font-bold text-slate-800 pt-4 border-b pb-2">Koreksi & Pembahasan Analitis</h3>
+        <div id="review-container" class="space-y-6 tex2jax_process">
+            </div>
+        
+        <div class="text-center">
+            <button onclick="location.reload()" class="px-6 py-3 bg-slate-700 hover:bg-slate-800 text-white font-bold rounded-md shadow">
+                Kembali ke Halaman Login
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Database Bank Soal Integratif (25 Nomor Lengkap Tanpa Paraphrase)
+        const bankSoal = [
+            {
+                id: 1,
+                tag: "Sila Keempat (Permusyawaratan & Hikmat Kebijaksanaan)",
+                q: "Di sebuah era keterbukaan informasi saat ini, sebuah desa adat mengalami konflik internal yang cukup tajam. Sebagian generasi muda di desa tersebut mendesak agar tanah ulayat (tanah adat) dijual kepada investor luar untuk pembangunan kawasan wisata modern demi meningkatkan pendapatan ekonomi warga. Namun, para tetua adat menolak keras karena menganggap tanah tersebut adalah warisan leluhur yang mengikat identitas spiritual dan kelestarian lingkungan mereka. Ketegangan ini mulai memicu polarisasi sosial, aksi boikot kegiatan adat, dan saling serang opini negatif di grup percakapan digital desa. Jika dikaitkan dengan pengamalan Sila Keempat Pancasila, langkah penyelesaian mana yang paling substantif untuk diambil oleh kepala desa?",
+                options: {
+                    A: "Mengadakan pemungutan suara (voting) secara terbuka yang melibatkan seluruh warga desa untuk menentukan keputusan akhir berdasarkan suara terbanyak.",
+                    B: "Meminta bantuan aparat kepolisian dan pemerintah daerah untuk menertivkan grup digital desa serta meredam ketegangan agar situasi kembali kondusif.",
+                    C: "Memfasilitasi forum rembuk desa dengan mengedepankan dialog mendalam guna mencari titik temu antara modernisasi ekonomi dan pelestarian adat tanpa ada pihak yang merasa diabaikan.",
+                    D: "Memutuskan untuk menolak investasi secara mutlak demi menghormati posisi para tetua adat sebagai penjaga moral dan tradisi luhur desa.",
+                    E: "Menyarankan generasi muda untuk membuat proyek wisata digital mandiri di luar tanah ulayat agar tidak berbenturan dengan kepentingan para tetua adat."
+                },
+                correct: "C",
+                rationale: "Esensi Sila Keempat mendahulukan musyawarah mufakat dipimpin hikmat kebijaksanaan. Memfasilitasi forum rembuk desa guna mencari sintesis (titik temu) melarang adanya tirani mayoritas (voting sepihak) maupun dominasi minoritas, sehingga integrasi sosial desa tetap terjaga luhur."
+            },
+            {
+                id: 2,
+                tag: "Sila Kelima (Keadilan Sosial & Gaya Hidup)",
+                q: "Di sebuah era digital, seorang influencer sering kali membagikan konten yang mengekspos kehidupan mewahnya secara berlebihan. Di sisi lain, algoritma media sosialnya membuat jutaan pengikut dari kalangan ekonomi rentan merasa minder, cemas, dan tidak puas dengan kehidupan mereka sendiri hingga memicu peningkatan kriminalitas siber skala kecil. Ditinjau dari sudut pandang pengamalan Sila Kelima Pancasila (Keadilan Sosial bagi Seluruh Rakyat Indonesia), perilaku pamer kemewahan digital tersebut melanggar butir pengamalan yang paling substantif, yaitu...",
+                options: {
+                    A: "Menjaga keseimbangan antara hak dan kewajiban di dalam ruang publik.",
+                    B: "Tidak menggunakan hak milik untuk usaha-usaha yang bersifat pemerasan terhadap orang lain.",
+                    C: "Tidak menggunakan hak milik untuk hal-hal yang bersifat pemborosan dan gaya hidup mewah.",
+                    D: "Menghargai hasil karya orang lain yang bermanfaat bagi kemajuan dan kesejahteraan bersama.",
+                    E: "Bersikap adil terhadap sesama dalam pemanfataan fasilitas teknologi informasi publik."
+                },
+                correct: "C",
+                rationale: "Butir pengamalan resmi Sila Kelima menegaskan perilaku warga negara untuk 'Tidak menggunakan hak milik untuk hal-hal yang bersifat pemborosan dan gaya hidup mewah' karena memicu asimetri sosial dan ketimpangan psikologis struktural di masyarakat."
+            },
+            {
+                id: 3,
+                tag: "Sila Kedua dan Keempat (Sinergi Nilai Kerakyatan & Keadilan)",
+                q: "Sebuah perusahaan rintisan teknologi mengalami penurunan pendapatan yang drastis akibat krisis global. Manajemen perusahaan dihadapkan pada pilihan sulit untuk melakukan Pemutusan Hubungan Kerja (PHK) massal secara sepihak demi menyelamatkan keuangan perusahaan. Namun, CEO memilih untuk mengumpulkan seluruh karyawan, memaparkan kondisi keuangan secara transparan, dan mengajak semua pihak berdiskusi hingga disepakati pemotongan gaji proporsional bagi jajaran manajemen atas demi mempertahankan seluruh karyawan bawah. Tindakan CEO tersebut merupakan perwujudan sinergi yang paling kokoh antara sila...",
+                options: {
+                    A: "Sila Kedua dan Sila Ketiga, karena mengedepankan tenggang rasa demi menjaga persatuan internal perusahaan.",
+                    B: "Sila Keempat dan Sila Kelima, karena memfasilitasi musyawarah mufakat yang berkeadilan demi melindungi hak ekonomi kelompok yang lemah.",
+                    C: "Sila Pertama dan Sila Keempat, karena kejujuran keuangan adalah cerminan takwa yang dituangkan dalam rapat bersama.",
+                    D: "Sila Kedua dan Sila Kelima, karena memperlakukan karyawan secara manusiawi untuk mencapai kemakmuran bersama.",
+                    E: "Sila Ketiga dan Sila Kelima, karena menjaga keutuhan tim kerja demi kestabilan pendapatan ekonomi."
+                },
+                correct: "B",
+                rationale: "Langkah CEO mengumpulkan karyawan untuk berdiskusi transparan adalah wujud Sila Keempat (Musyawarah/Kerakyatan), sedangkan keputusan memotong gaji manajemen atas demi melindungi mata pencaharian karyawan bawah adalah wujud nyata Sila Kelima (Keadilan Sosial/Perlindungan kaum lemah)."
+            },
+            {
+                id: 4,
+                tag: "Sila Kedua (Kemanusiaan Universal)",
+                q: "Ketika sebuah kabupaten dilanda bencana gempa bumi, sekelompok pemuda dari latar belakang suku dan agama minoritas segera mendirikan posko bantuan kemanusiaan di garis depan. Saat mendistribusikan logistik, mereka secara sadar tidak membeda-bedakan korban berdasarkan identitas apa pun, bahkan mendahulukan kelompok mayoritas yang sering kali mengabaikan eksistensi mereka dalam kehidupan sehari-hari. Tindakan kelompok pemuda minoritas ini mencerminkan pengamalan Sila Kedua Pancasila yang murni, karena...",
+                options: {
+                    A: "Mereka mengutamakan kepentingan bangsa di atas kepentingan pribadi dan golongan.",
+                    B: "Mereka mengakui kesetaraan derajat, hak, dan kewajiban asasi setiap manusia tanpa membeda-bedakan suku, keturunan, agama, dan kepercayaan.",
+                    C: "Mereka berani membela kebenaran dan keadilan demi mendapatkan pengakuan sosial dari masyarakat mayoritas.",
+                    D: "Mereka mengembangkan sikap saling mencintai sesama manusia demi menghindari konflik horizontal di masa depan.",
+                    E: "Mereka menunjukkan sikap gemar melakukan kegiatan kemanusiaan untuk meringankan beban finansial negara."
+                },
+                correct: "B",
+                rationale: "Inti luhur Sila Kedua adalah pengakuan objektif atas kesetaraan derajat, hak, dan kewajiban asasi tanpa sekat primordial. Membantu korban bencana secara merata bahkan di tengah riwayat diskriminasi membuktikan kemurnian nilai kemanusiaan yang adil dan beradab."
+            },
+            {
+                id: 5,
+                tag: "Sila Ketiga (Persatuan & Kohesi Sosial)",
+                q: "Dalam sebuah kontestasi Pemilihan Kepala Desa, dua calon yang berkompetisi memiliki basis massa yang sangat militan. Di ruang digital, kampanye hitam, fitnah, dan manipulasi informasi mulai merobek kohesi sosial masyarakat desa yang semula rukun. Salah seorang tokoh masyarakat kemudian berinisiatif mengumpulkan kedua calon untuk menandatangani pakta integritas dan membuat program 'Ronda Digital Desa' terpadu yang melibatkan pemuda dari kedua kubu untuk menyapu konten provokatif. Langkah tokoh masyarakat ini merupakan manifestasi paling tepat dari Sila Ketiga Pancasila karena...",
+                options: {
+                    A: "Mampu meredam ketegangan politik siber melalui jalur penegakan hukum lokal yang tegas.",
+                    B: "Mengedepankan penyelesaian masalah melalui kesepakatan elit politik desa tanpa melibatkan pihak luar.",
+                    C: "Mengembangkan persatuan Indonesia atas dasar Bhinneka Tunggal Ika dengan menyatukan kembali potensi pemuda yang terpecah untuk bekerja sama.",
+                    D: "Memaksa kedua kubu untuk melupakan perbedaan pilihan politik demi kelancaran pembangunan fisik desa.",
+                    E: "Menempatkan kepentingan keselamatan bangsa dan negara serta keselamatan bersama di atas kepentingan pribadi."
+                },
+                correct: "C",
+                rationale: "Sila Ketiga memfokuskan aksi nyata merajut persatuan dan keutuhan di atas perbedaan primordial atau pilihan politik. Pembentukan 'Ronda Digital' yang melebur pemuda dari kedua kubu melatih kerja sama kohesif berbasis Bineka Tunggal Ika."
+            },
+            {
+                id: 6,
+                tag: "Sila Pertama (Ketuhanan & Kebebasan Beragama)",
+                q: "Negara Indonesia menjamin kebebasan beragama berdasarkan Sila Pertama Pancasila. Di sebuah wilayah, sebuah komunitas keagamaan minoritas ingin mendirikan tempat ibadah, namun mendapatkan penolakan dari warga sekitar karena kekhawatiran yang tidak berdasar. Kepala daerah setempat kemudian turun tangan dengan memberikan edukasi hukum, menjamin keamanan, sekaligus memfasilitasi ruang dialog kultural agar warga sekitar memahami hak konstitusional komunitas minoritas tersebut hingga akhirnya pembangunan disetujui. Sikap kepala daerah tersebut mencerminkan esensi Sila Pertama yang matang karena...",
+                options: {
+                    A: "Memastikan bahwa agama mayoritas tidak boleh diganggu oleh aktivitas keagamaan minoritas.",
+                    B: "Mewujudkan toleransi aktif di mana negara tidak hanya bersikap netral, tetapi juga melindungi dan memfasilitasi pemenuhan hak beribadah setiap warga negara demi harmoni sosial.",
+                    C: "Mengutamakan stabilitas keamanan daerah di atas hak-hak beragama individu yang memicu perdebatan.",
+                    D: "Menyerahkan penyelesaian konflik murni kepada mekanisme pasar bebas opini masyarakat tanpa intervensi pemerintah.",
+                    E: "Mendorong terjadinya asimilasi keyakinan keagamaan agar perbedaan teologis di masyarakat dapat diminimalisir."
+                },
+                correct: "B",
+                rationale: "Toleransi dalam konteks bernegara Pancasila bersifat aktif-konstruktif. Negara tidak sekadar membiarkan secara pasif, tetapi aparatur wajib turun mengedukasi, memfacilitasi, dan melindungi hak konstitusi warga minoritas agar dapat beribadah tanpa intervensi kekerasan."
+            },
+            {
+                id: 7,
+                tag: "Sila Kedua – Kemanusiaan yang Adil dan Beradab",
+                q: "Di tengah masifnya digitalisasi pelayanan publik, sebuah rumah sakit umum daerah menerapkan sistem pendaftaran online berbasis aplikasi guna memotong waktu antrean. Namun, kebijakan ini menyebabkan puluhan warga lansia dan masyarakat dari komunitas adat terpencil telantar di selasar rumah sakit karena mereka tidak memiliki gawai pintar maupun literasi digital untuk mengakses aplikasi tersebut. Jika Anda adalah kepala manajemen rumah sakit tersebut, tindakan mana yang paling mencerminkan implementasi Sila Kedua Pancasila secara berkeadilan dan beradab?",
+                options: {
+                    A: "Menyediakan posko pelayanan asistensi fisik khusus (helpdesk) di lokasi rumah sakit untuk membantu mendaftarkan warga yang mengalami kendala teknologi secara langsung.",
+                    B: "Mengadakan pelatihan literasi digital gratis secara berkala di balai desa terpencil agar masyarakat dapat menggunakan aplikasi mandiri di kemudian hari.",
+                    C: "Memberikan dispensasi berupa obat gratis kepada pasien lansia yang telah terlanjur mengantre lama secara manual sebagai bentuk kompensasi.",
+                    D: "Menutup sementara sistem pendaftaran digital and mengembalikannya ke metode manual sampai seluruh lapisan masyarakat siap teknologi.",
+                    E: "Mengimbau keluarga atau kerabat muda dari pasien lansia tersebut melalui media sosial untuk mendampingi dan melakukan pendaftaran dari rumah."
+                },
+                correct: "A",
+                rationale: "Sila Kedua menuntut perlakuan manusia secara inklusif dan responsif sesuai martabatnya. Menyediakan posko fisik (helpdesk) langsung memitigasi dampak diskriminasi digital bagi kaum rentan (lansia/adat) secara beradab tanpa menghambat laju modernisasi sistem."
+            },
+            {
+                id: 8,
+                tag: "Sila Ketiga – Persatuan Indonesia",
+                q: "Pasca-pelaksanaan pemilihan kepala daerah yang berlangsung ketat, sebuah desa mengalami keretakan sosial yang cukup serius. Dua kelompok pemuda yang bertetangga kini saling enggan bertegur sapa, sering melempar sindiran di media sosial, dan puncaknya adalah berhentinya kegiatan gotong royong pembersihan saluran irigasi pertanian yang menjadi urat nadi ekonomi desa. Sebagai ketua karang taruna desa, langkah apa yang paling efektif dan selaras dengan prinsip Sila Ketiga Pancasila untuk memulihkan keutuhan sosial tersebut?",
+                options: {
+                    A: "Mengadakan turnamen olahraga persahabatan antar-Rukun Tetangga dengan hadiah besar guna mengalihkan perhatian pemuda dari isu politik.",
+                    B: "Menginisiasi program kerja bakti pembersihan fasilitas ibadah bersama dengan mewajibkan perwakilan pemuda dari kedua kubu melebur dalam satu tim kerja.",
+                    C: "Melaporkan provokator utama dari kedua belah pihak ke aparat kepolisian agar diambil tindakan hukum yang memberikan efek jera.",
+                    D: "Mengundang tokoh agama terkemuka untuk memberikan ceramah tentang pentingnya perdamaian dan persatuan di balai desa.",
+                    E: "Mengambil alih seluruh pekerjaan irigasi yang terbengkalai bersama pengurus karang taruna inti tanpa perlu melibatkan kelompok yang bertikai."
+                },
+                correct: "B",
+                rationale: "Memulihkan keretakan sosial sosiologis paling jitu dilakukan dengan menyatukan kembali kubu yang bertikai ke dalam proyek kerja nyata yang bersifat sakral/netral (tempat ibadah). Gotong royong fisik ini mengikis ego kelompok dan mencairkan sekat politik siber secara natural."
+            },
+            {
+                id: 9,
+                tag: "Sila Pertama – Ketuhanan Yang Maha Esa",
+                q: "Sebuah perusahaan multinasional yang beroperasi di Indonesia memiliki kebijakan ketat terkait target produktivitas harian. Kebijakan ini berdampak pada terbatasnya waktu bagi karyawan muslim untuk menunaikan ibadah salat Jumat karena jarak tempat ibadah yang cukup jauh dari area pabrik. Karyawan merasa hak religiusnya terhambat, sementara manajemen khawatir penghentian mesin produksi akan menurunkan efisiensi. Bentuk penyelesaian penataan ruang kerja dan waktu yang paling sesuai dengan nilai ketuhanan yang inklusif dalam konteks bernegara adalah...",
+                options: {
+                    A: "Membiarkan karyawan tetap beribadah dengan konsekuensi pemotongan upah secara proporsional sesuai durasi waktu yang ditinggalkan.",
+                    B: "Menyarankan karyawan untuk mengganti ibadah tersebut dengan ibadah mandiri di ruang kerja masing-masing saat jam istirahat umum.",
+                    C: "Memindahkan seluruh karyawan yang berlatar belakang agama tertentu ke divisi yang tidak terikat dengan target mesin sirkular harian.",
+                    D: "Menyediakan ruangan khusus di dalam area pabrik yang dialihfungsikan menjadi aula ibadah bersama serta mengatur jadwal pergeseran (shift) mesin secara fleksibel.",
+                    E: "Mematuhi regulasi perusahaan secara mutlak karena kontrak kerja formal telah ditandatangani secara sadar oleh karyawan di awal kerja."
+                },
+                correct: "D",
+                rationale: "Konstitusi menjamin kemerdekaan beribadah tiap warga negara. Opsi D memberikan akomodasi struktural (aula internal & rotasi shift fleksibel) sebagai wujud nyata penghormatan atas nilai luhur Ketuhanan tanpa mengorbankan stabilitas ekonomi operasional korporasi."
+            },
+            {
+                id: 10,
+                tag: "Sila Kelima – Keadilan Sosial bagi Seluruh Rakyat Indonesia",
+                q: "Pemerintah pusat mengalokasikan dana bantuan sosial (Bansos) tunai untuk menstimulasi ekonomi masyarakat pasca-bencana di sebuah kecamatan. Namun, data terpadu kesejahteraan sosial yang digunakan ternyata merupakan data usang, sehingga beberapa keluarga prasejahtera yang sangat membutuhkan justru tidak terdaftar, sementara beberapa warga yang ekonominya sudah mapan justru menerima bantuan. Tindakan apa yang paling mencerminkan komitmen terhadap Sila Kelima Pancasila yang harus dilakukan oleh camat setempat?",
+                options: {
+                    A: "Masa bodoh dan membagikan bantuan sosial yang ada sesuai data formal dari pusat terlebih dahulu, kemudian mengajukan komplain tertulis.",
+                    B: "Mengimbau warga yang mampu secara sukarela menyerahkan bantuan tersebut kepada tetangganya yang lebih membutuhkan tanpa intervensi birokrasi.",
+                    C: "Mengadakan musyawarah darurat tingkat desa untuk memverifikasi ulang kondisi riil di lapangan, menangguhkan pencairan data yang salah, dan menyalurkannya secara tepat sasaran berdasarkan kesepakatan objektif.",
+                    D: "Membagi rata seluruh dana bantuan sosial yang turun kepada seluruh warga kecamatan tanpa memandang status ekonomi demi menghindari kecemburuan.",
+                    E: "Menghentikan seluruh proses distribusi bantuan di kecamatan tersebut sampai kementerian pusat menurunkan pembaruan data yang valid."
+                },
+                correct: "C",
+                rationale: "Keadilan sosial (Sila V) mengamanatkan pembagian sumber daya secara proporsional dan tepat sasaran bagi yang berhak. Mengadakan verifikasi faktual darurat tingkat basis dan berani menangguhkan kekeliruan administrasi adalah langkah nyata pemenuhan keadilan distributif."
+            },
+            {
+                id: 11,
+                tag: "Sila Keempat – Kerakyatan yang Dipimpin oleh Hikmat Kebijaksanaan...",
+                q: "Dewan Perwakilan Rakyat Daerah (DPRD) di sebuah provinsi berencana mengesahkan Peraturan Daerah mengenai penataan kawasan pedagang kaki lima (PKL). Fraksi mayoritas di dewan mendesak relokasi total PKL ke area pinggiran kota agar pusat kota bersih dan estetis. Namun, asosiasi PKL menolak karena lokasi baru sepi pembeli dan mengancam kelangsungan nafkah mereka. Situasi ini mulai memicu demonstrasi berkepanjangan di depan gedung dewan. Sikap politik legislatif yang paling mencerminkan implementasi 'Hikmat Kebijaksanaan' dalam Sila Keempat Pancasila adalah...",
+                options: {
+                    A: "Tetap mengesahkan Peraturan Daerah tersebut demi menegakkan wibawa hukum dan tata ruang kota yang telah direncanakan matang.",
+                    B: "Menunda pengesahan dan membentuk tim independen gabungan untuk melakukan studi banding ke luar negeri guna mencari model relokasi terbaik.",
+                    C: "Membatalkan Peraturan Daerah tersebut secara total dan membiarkan PKL tetap berjualan di pusat kota sampai batas waktu yang tidak ditentukan.",
+                    D: "Mengadakan pemungutan suara ulang di tingkat pleno dewan untuk memastikan tidak ada perbedaan pendapat di antara anggota legislatif.",
+                    E: "Menunda pengesahan untuk membuka ruang dengar pendapat umum (public hearing) guna merancang ulang zona integrasi PKL di pusat kota dengan sistem klaster waktu."
+                },
+                correct: "E",
+                rationale: "Prinsip 'Hikmat Kebijaksanaan' melarang pembuatan regulasi publik secara sepihak sekadar mengandalkan dominasi kursi mayoritas. Membuka public hearing dan merancang solusi kompromis (sistem klaster waktu) mengakomodasi penataan tata kota sekaligus melindungi hajat ekonomi rakyat bawah."
+            },
+            {
+                id: 12,
+                tag: "Sila Keempat – Rapat Anggaran Mahasiswa",
+                q: "Di sebuah universitas, terjadi perdebatan sengit dalam rapat penentuan alokasi anggaran kegiatan kemahasiswaan. Perwakilan dari Unit Kegiatan Mahasiswa (UKM) Olahraga yang memiliki anggota mayoritas mendesak agar 60% anggaran dialokasikan ke unit mereka demi mengejar target juara umum di tingkat nasional. Di sisi lain, UKM Keagamaan dan UKM Seni yang anggotanya lebih sedikit terancam tidak bisa melaksanakan program kerja tahunan jika anggaran mereka dipangkas drastis. Rapat sempat mengalami kebuntuan karena kedua pihak bersikeras pada argumen masing-masing. Sebagai Ketua Dewan Perwakilan Mahasiswa (DPM) yang memimpin rapat, tindakan yang paling mencerminkan prinsip hikmat kebijaksanaan Pancasila adalah...",
+                options: {
+                    A: "Menyetujui tuntutan UKM Olahraga karena secara matematis mereka membawa nama baik universitas di tingkat nasional yang lebih bergengsi.",
+                    B: "Memutuskan pembagian anggaran secara rata (equal) kepada seluruh UKM tanpa memandang skala kegiatan dan jumlah anggota demi asas keadilan semu.",
+                    C: "Melakukan pemungutan suara (voting) secara tertutup untuk mengambil keputusan cepat agar rapat tidak berlarut-larut.",
+                    D: "Menunda keputusan untuk mengajak ketua-ketua UKM merumuskan ulang skala prioritas program kerja bersama, sehingga UKM Olahraga tetap mendapat dukungan optimal tanpa mematikan kreativitas UKM lain.",
+                    E: "Menyerahkan kembali seluruh keputusan alokasi anggaran kepada Wakil Rektor bidang Kemahasiswaan agar tidak terjadi konflik internal antar-mahasiswa."
+                },
+                correct: "D",
+                rationale: "Musyawarah mufakat dipimpin akal sehat (hikmat) bertujuan mencari win-win solution yang menjaga kelangsungan semua entitas. Mengajak para ketua UKM merumuskan ulang skala prioritas program menghindarkan organisasi dari keputusan sepihak tirani mayoritas."
+            },
+            {
+                id: 13,
+                tag: "Sila Pertama – Diskusi Teologis Media Sosial",
+                q: "Sebuah platform media sosial berbasis lokal di Indonesia mendadak viral karena kehadiran fitur diskusi teologis interaktif. Namun, dalam hitungan minggu, fitur tersebut justru berubah menjadi ruang debat kusir antar-iman yang penuh dengan narasi penyesatan, saling merendahkan simbol agama, dan memicu ketegangan di dunia nyata. Pemerintah melalui kementerian terkait dihadapkan pada dilema antara menjaga kebebasan berpendapat digital atau menjaga kerukunan umat beragama. Langkah kebijakan yang paling selaras dengan esensi Sila Pertama Pancasila dalam bingkai bernegara adalah...",
+                options: {
+                    A: "Membiarkan debat terus berjalan sebagai bentuk kedewasaan demokrasi siber dan perwujudan kebebasan berekspresi warga negara.",
+                    B: "Menutup dan memblokir secara permanen seluruh platform media sosial tersebut tanpa memberikan ruang klarifikasi kepada penyedia aplikasi.",
+                    C: "Memerintahkan penyedia platform untuk menutup fitur diskusi teologis tersebut dan menggantinya dengan algoritma edukasi moderasi beragama serta toleransi kultural.",
+                    D: "Menangkap seluruh netizen yang terlibat dalam debat kusir tersebut menggunakan UU ITE agar tercipta efek jera yang masif di masyarakat.",
+                    E: "Menyarankan pemuka agama dari masing-masing kubu untuk masuk ke platform tersebut guna memenangkan debat secara teologis."
+                },
+                correct: "C",
+                rationale: "Sila Pertama dalam konteks siber menuntut peran negara menciptakan atmosfer beragama yang teduh dan toleran. Intervensi teknologi terukur berupa penggantian fitur menjadi algoritma edukatif moderasi jauh lebih konstruktif dibanding pemblokiran total maupun pembiaran destruktif."
+            },
+            {
+                id: 14,
+                tag: "Sila Ketiga – Ketegangan Kaum Urban",
+                q: "Dampak dari krisis ekonomi global membuat sebuah kota besar mengalami lonjakan arus urbanisasi dari berbagai daerah. Kehadiran para pendatang baru yang membawa budaya, dialek, dan kebiasaan yang berbeda memicu resistensi dari warga asli kota tersebut. Gesekan-gesekan kecil di fasilitas umum mulai sering terjadi, disertai munculnya sentimen primordial di kalangan masyarakat urban maupun lokal. Sebagai Wali Kota, strategi kebudayaan mana yang paling akurat untuk mengimplementasikan prinsip Sila Ketiga Pancasila secara berkelanjutan?",
+                options: {
+                    A: "Membatasi arus masuk pendatang baru secara ketat melalui operasi yustisi kependudukan di setiap pintu masuk kota.",
+                    B: "Membangun pemukiman khusus berdasarkan asal daerah (klaster suku) agar tidak terjadi percampuran sosial yang memicu gesekan.",
+                    C: "Mengadaan festival budaya tahunan berskala besar yang menampilkan tarian tradisional dari seluruh daerah asal pendatang.",
+                    D: "Mendirikan pusat-pusat ruang publik kreatif (creative hub) di tingkat kecamatan yang mewajibkan kolaborasi seni, ekonomi, dan sosial antara warga lokal dan pendatang.",
+                    E: "Mengimbau warga pendatang untuk sepenuhnya meninggalkan budaya asli mereka dan melebur total ke dalam budaya masyarakat lokal."
+                },
+                correct: "D",
+                rationale: "Persatuan Indonesia yang kokoh berdiri di atas fondasi Bineka Tunggal Ika (bukan asimilasi paksa atau segregasi klaster suku). Penyediaan creative hub memicu interaksi, integrasi sosial harian, dan kolaborasi nyata yang mencairkan prasangka primordial warga secara organik."
+            },
+            {
+                id: 15,
+                tag: "Sila Kelima – Jaringan Listrik Nelayan Pesisir",
+                q: "Sebuah badan usaha milik negara (BUMN) yang bergerak di bidang penyediaan energi berencana membangun jaringan listrik tegangan tinggi melewati sebuah wilayah perkampungan nelayan miskin. Proyek ini sangat krusial untuk menyuplai energi ke kawasan industri raksasa baru di dekatnya. Namun, proses pembangunan ini berpotensi mengganggu area tangkapan ikan tradisional nelayan selama beberapa tahun dan berisiko merusak ekosistem pesisir setempat. Bentuk kepedulian dan keadilan distributif yang paling sesuai dengan Sila Kelima Pancasila dari pihak korporasi negara adalah...",
+                options: {
+                    A: "Memberikan ganti rugi finansial berupa uang tunai dalam jumlah besar sekali bayar kepada setiap kepala keluarga nelayan, lalu melanjutkan proyek sesuai rencana awal.",
+                    B: "Menolak membangun jaringan listrik di wilayah tersebut secara mutlak dan membiarkan kawasan industri baru kekurangan pasokan energi.",
+                    C: "Memindahkan pemukiman nelayan secara sepihak ke wilayah daratan yang jauh dari pantai dan mengubah profesi mereka menjadi petani.",
+                    D: "Melanjutkan proyek secara senyap tanpa perlu melakukan sosialisasi untuk menghindari demonstrasi yang dapat menghambat pembangunan nasional.",
+                    E: "Merancang ulang jalur kabel bawah laut agar meminimalkan kerusakan ekosistem, serta membangun infrastruktur pendingin ikan (cold storage) and memberikan program alih keterampilan teknologi kelautan bagi komunitas nelayan."
+                },
+                correct: "E",
+                rationale: "Keadilan Sosial melarang pembangunan makro nasional mengorbankan atau memarjinalkan ruang ekonomi kelompok masyarakat lemah. Opsi E memenuhi keadilan distributif multidimensi: perlindungan lingkungan (ekologis) serta peningkatan kapasitas ekonomi nelayan agar naik kelas."
+            },
+            {
+                id: 16,
+                tag: "Sila Kedua – Fasilitas Kerja Ramah Disabilitas",
+                q: "Di sebuah instansi pemerintahan, seorang pegawai menyandang disabilitas fisik (pengguna kursi roda) baru saja diterima bekerja melalui jalur rekrutmen resmi. Meskipun memiliki kompetensi kecerdasan yang sangat tinggi, pegawai tersebut sering kali terlambat menghadiri rapat penting di lantai tiga karena gedung instansi tersebut belum memiliki fasilitas ramah disabilitas dan hanya memiliki tangga manual yang curam. Beberapa rekan kerja mulai mengeluhkan ketidakdisiplinan pegawai baru tersebut dalam forum evaluasi internal. Sebagai kepala instansi, keputusan mana yang paling menjunjung tinggi nilai kemanusiaan yang adil dan beradab?",
+                options: {
+                    A: "Memindahkan ruang rapat utama ke lantai satu yang mudah diakses, memprioritaskan renovasi pembangunan fasilitas ramah disabilitas dalam anggaran perubahan, serta mengedukasi pegawai lain mengenai kesetaraan hak.",
+                    B: "Memberikan kelonggaran waktu khusus (toleransi keterlambatan) bagi pegawai disabilitas tersebut tanpa perlu mengubah fasilitas fisik gedung yang sudah ada.",
+                    C: "Menyarankan pegawai disabilitas tersebut untuk menggunakan kursi roda elektrik yang lebih cepat agar bisa menaiki tangga dengan bantuan pengaman mandiri.",
+                    D: "Memindahkan pegawai disabilitas tersebut ke divisi administratif lain yang seluruh beban kerjanya bisa diselesaikan secara daring dari rumah (work from home).",
+                    E: "Menasihati pegawai disabilitas tersebut untuk bekerja lebih keras lagi dalam mengatasi keterbatasan fisiknya demi menjaga profesionalisme instansi."
+                },
+                correct: "A",
+                rationale: "Sila Kedua menjamin persamaan hak dan penyediaan kesempatan yang adil (equal opportunity) bagi sesama manusia. Penataan struktural (pindah ruang rapat & renovasi aksesibilitas gedung) merupakan aksi nyata pemenuhan hak asasi penyandang disabilitas yang beradab."
+            },
+            {
+                id: 17,
+                tag: "Sila Ketiga – Nasionalisme Perbatasan",
+                q: "Sebuah wilayah perbatasan antarnegara sering kali mengalami ketertinggalan pembangunan infrastruktur jika dibandingkan dengan wilayah pusat kota. Dampaknya, sebagian warga di perbatasan mulai menggunakan mata uang negara tetangga dalam transaksi sehari-hari, lebih fasih menyanyikan lagu kebangsaan negara tetangga, dan merasa tidak dipedulikan oleh pemerintah pusat. Potensi disintegrasi bangsa mulai menguat di wilayah tersebut. Sebagai seorang perwira muda yang ditugaskan di pos komando wilayah perbatasan tersebut, tindakan bela negara mana yang paling komprehensif dalam mengamalkan Sila Ketiga Pancasila?",
+                options: {
+                    A: "Melakukan patroli keamanan secara ketat dan memberikan sanksi hukum pidana bagi warga yang kedapatan bertransaksi menggunakan mata uang asing.",
+                    B: "Melaporkan kondisi infrastruktur yang rusak kepada kementerian terkait di pusat and menunggu instruksi serta anggaran perbaikan turun.",
+                    C: "Menginisiasi program 'Beranda NKRI' dengan mendirikan ruang belajar digital untuk anak-anak, mengajar materi kebangsaan, serta menggerakkan warga membangun pasar komoditas lokal berbasis mata uang Rupiah.",
+                    D: "Mengadakan upacara bendera secara wajib setiap hari minggu bagi seluruh warga perbatasan guna meningkatkan rasa nasionalisme secara formal.",
+                    E: "Mengimbau warga perbatasan melalui selebaran untuk tetap setia kepada NKRI dan menolak segala bentuk bantuan logistik dari negara tetangga."
+                },
+                correct: "C",
+                rationale: "Nasionalisme integratif di perbatasan tidak bisa dipaksakan murni dengan ancaman pidana atau formalitas seremonial. Pendekatan komprehensif lewat edukasi literasi kebangsaan anak-anak serta menghidupkan kembali kedaulatan transaksi rupiah lokal adalah perekat persatuan nasional yang substantif."
+            },
+            {
+                id: 18,
+                tag: "Sila Kelima – Digitalisasi Angkot Konvensional",
+                q: "Sebuah kota besar meluncurkan program zonasi integrasi transportasi publik guna mengurangi kemacetan ekstrem. Efek sampingnya, tarif angkutan umum konvensional nongadget (angkot lama) di pinggiran kota mengalami penurunan drastis karena kalah bersaing dengan moda transportasi massal baru yang disubsidi pemerintah. Ribuan sopir angkot konvensional terancam kehilangan mata pencaharian dan mulai merencanakan aksi mogok massal yang dapat melumpuhkan aktivitas kota. Kebijakan Dinas Perhubungan kota yang paling mencerminkan pemenuhan nilai Keadilan Sosial adalah...",
+                options: {
+                    A: "Melarang total operasional angkot konvensional demi mempercepat digitalisasi transportasi kota yang modern dan bersih.",
+                    B: "Memberikan bantuan tunai langsung (bansos) bulanan secara permanen kepada seluruh sopir angkot agar mereka tidak perlu bekerja lagi.",
+                    C: "Membiarkan mekanisme pasar bebas berjalan karena angkot konvensional secara alami akan tergantikan oleh teknologi yang lebih maju.",
+                    D: "Menurunkan tarif transportasi massal baru seminimal mungkin agar masyarakat miskin semakin diuntungkan, tanpa memedulikan nasib sopir angkot.",
+                    E: "Menghentikan sementara perluasan jalur transportasi baru, melakukan program re-skilling bagi para sopir angkot untuk direkrut menjadi pengemudi bus koridor publik, serta menjadikan angkot sebagai armada pengumpan resmi yang digaji sistem ritase."
+                },
+                correct: "E",
+                rationale: "Keadilan sosial bertugas memitigasi ketimpangan akibat destruksi perkembangan zaman. Merangkul dan mengintegrasikan sopir angkot lama ke dalam sistem modern melalui pelatihan ulang (*re-skilling*) serta menjamin pendapatan tetap (sistem ritase) melindungi kelangsungan ekonomi mereka secara berkeadilan."
+            },
+            {
+                id: 19,
+                tag: "Sila Pertama – Ritual Ibadah Privat Rumah",
+                q: "Di sebuah complexes perumahan multietnik, seorang warga baru yang berprofesi sebagai pembuat konten spiritual sering kali mengadakan ritual keagamaan privat di rumahnya pada malam hari dengan menggunakan pengeras suara internal. Sebagian tetangga merasa terganggu dengan suara yang ditimbulkan saat jam istirahat, sementara warga baru tersebut merasa hak asasi kebebasan beribadahnya sedang diintervensi. Ketegangan mulai merembet ke arah sentimen SARA. Sebagai Ketua RT setempat, tindakan mana yang paling sesuai dengan esensi toleransi berketuhanan yang matang?",
+                options: {
+                    A: "Meminta warga baru tersebut untuk menghentikan total seluruh aktivitas ritual keagamaannya demi menjaga ketenangan dan ketenteraman warga mayoritas.",
+                    B: "Memfasilitasi pertemuan tertutup secara kekeluargaan untuk menyepakati batasan volume pengeras suara dan penyesuaian jam pelaksanaan ibadah privat, tanpa melarang esensi ritual agamanya.",
+                    C: "Membiarkan masalah tersebut karena urusan ibadah adalah hak asasi mutlak individu yang tidak boleh dicampuri oleh struktur RT maupun warga sekitar.",
+                    D: "Melaporkan warga baru tersebut kepada pihak kepolisian atas dugaan gangguan ketertiban umum dan penistaan kenyamanan lingkungan sosial.",
+                    E: "Menyarankan warga yang merasa terganggu untuk memasang peredam suara di rumah masing-masing agar tidak lagi mendengar suara ritual dari luar."
+                },
+                correct: "B",
+                rationale: "Sila Pertama mengamanatkan kebebasan beribadah yang dijalankan dengan menghormati kenyamanan sosial sekitar (selaras Sila II). Jalan tengah kekeluargaan yang mengatur hal teknis (volume & waktu) menjaga kebebasan sakral tanpa mencederai ketenteraman ruang istirahat warga."
+            },
+            {
+                id: 20,
+                tag: "Sila Kedua – Jam Lembur Ekstrem Kreatif",
+                q: "Dalam dunia kerja industri kreatif yang sangat kompetitif, sebuah agensi periklanan menerapkan sistem kerja overtime (lembur) ekstrem demi mengejar tenggat waktu dari klien-klien internasional. Perusahaan membayar upah lembur secara sangat royal dan di atas rata-rata pasar. Namun, akibat pola kerja ini, beberapa karyawan mulai mengalami gangguan kesehatan mental yang serius, stres kronis, dan penurunan kualitas hubungan keluarga. Manajemen berdalih bahwa kompensasi finansial yang tinggi sudah sangat adil bagi risiko kerja tersebut. Ditinjau dari filosofi Sila Kedua Pancasila, mengapa sikap manajemen perusahaan tersebut tidak dapat dibenarkan?",
+                options: {
+                    A: "Because perusahaan tidak melaporkan sistem kerja lembur tersebut secara transparan kepada Dinas Tenaga Kerja.",
+                    B: "Karena mengabaikan prinsip kemanusiaan yang adil dan beradab, di mana harkat, kesehatan fisik, dan kesejahteraan psikologis manusia tidak dapat ditukar atau dinilai murni dengan kompensasi finansial.",
+                    C: "Karena sistem kerja lembur tersebut dapat menurunkan produktivitas jangka panjang yang merugikan keuntungan ekonomi perusahaan sendiri.",
+                    D: "Because uang lembur yang tinggi dapat memicu kecemburuan sosial dari karyawan di agensi periklanan saingan.",
+                    E: "Karena jajaran manajemen atas tidak ikut merasakan beban kerja lembur yang sama dengan karyawan tingkat bawah."
+                },
+                correct: "B",
+                rationale: "Filosofi fundamental Sila Kedua menegaskan bahwa manusia dilarang direduksi menjadi alat produksi transaksional belaka. Kesehatan mental, fisik, dan kebahagiaan sosial pekerja adalah hak asasi melekat yang nilainya tidak dapat dipertukarkan murni dengan materi finansial."
+            },
+            {
+                id: 21,
+                tag: "Sila Keempat – Kebuntuan Sidang Pleno 50:50",
+                q: "Sebuah organisasi kemahasiswaan tingkat nasional sedang memilih ketua umum baru. Dua kandidat yang maju memiliki kekuatan suara yang persis seimbang (50:50) dari total seluruh cabang di Indonesia. Forum rapat pleno telah berjalan selama dua hari dua malam tanpa mencapai mufakat. Beberapa delegasi mulai kelelahan, emosional, dan mengusulkan untuk melakukan pelemparan koin (coin toss) demi mengambil keputusan cepat agar tidak melanggar batas waktu sewa gedung pertemuan. Sebagai presidium sidang yang memimpin forum, sikap yang paling mencerminkan Hikmat Kebijaksanaan Sila Keempat Pancasila adalah...",
+                options: {
+                    A: "Menyetujui usulan pelemparan koin karena mekanisme tersebut adil secara probabilitas matematika dan menyelesaikan masalah tenggat waktu gedung.",
+                    B: "Memutuskan secara sepihak untuk memilih kandidat yang memiliki indeks prestasi komulatif (IPK) akademik lebih tinggi demi nama baik organisasi.",
+                    C: "Manskors (menunda) sidang untuk memberikan waktu istirahat, kemudian mengumpulkan kedua kandidat di ruang mediasi khusus guna merumuskan kepemimpinan kolaboratif (Ketua Umum dan Wakil Ketua Umum) demi keutuhan organisasi.",
+                    D: "Memaksa forum untuk terus bersidang tanpa istirahat sampai ada salah satu cabang yang mengubah pilihan suaranya secara sukarela.",
+                    E: "Membatalkan hasil pemulihan secara total dan menyerahkan mandat kepemimpinan kepada dewan pembina alumni di luar struktur organisasi aktif."
+                },
+                correct: "C",
+                rationale: "Hikmat kebijaksanaan melarang pengambilan keputusan penting organisasi diselesaikan lewat jalan untung-untungan spekulatif (*coin toss*) atau pemaksaan fisik. Mengubah persaingan mutlak (*zero-sum game*) menjadi kepemimpinan kolaboratif adalah puncak konsensus mufakat yang integratif."
+            },
+            {
+                id: 22,
+                tag: "Sila Kelima – Tembok Pembatas Klaster Mewah",
+                q: "Sebuah kota satelit mengalami pertumbuhan ekonomi yang sangat pesat dengan menjamurnya kawasan hunian mewah (cluster) baru. Namun, pembangunan tembok pembatas yang tinggi di sekeliling perumahan mewah tersebut menyebabkan akses jalan pintas bagi warga kampung padat di sebelahnya terputus. Warga kampung kini harus memutar sejauh tiga kilometer untuk mencapai fasilitas publik seperti pasar dan puskesmas. Ketimpangan sosiologis ini mulai memicu gesekan verbal antar-warga. Langkah preventif dan berkeadilan sosial mana yang paling tepat diambil oleh pemerintah daerah setempat?",
+                options: {
+                    A: "Memerintahkan pengembang perumahan mewah untuk memberikan kompensasi berupa dana kerohiman bulanan kepada seluruh kepala keluarga di kampung sebelah.",
+                    B: "Memfasilitasi mediasi untuk merancang koridor jalan umum terpadu (public access) yang menembus sebagian area pinggir klaster dengan jaminan sistem keamanan bersama.",
+                    C: "Meruntuhkan seluruh tembok pembatas perumahan mewah secara paksa demi menegakkan asas kesetaraan sosial tanpa memedulikan privasi penghuni klaster.",
+                    D: "Menyarankan warga kampung untuk beralih menggunakan transportasi berbasis aplikasi daring agar jarak tempuh yang jauh tidak lagi menjadi hambatan fisik.",
+                    E: "Membiarkan tembok pembatas tetap berdiri karena pengembang telah memiliki sertifikat hak milik tanah secara sah dan legal secara hukum formil."
+                },
+                correct: "B",
+                rationale: "Sila Kelima menggarisbawahi bahwa pemanfaatan hak milik dan modal individual dilarang keras meniadakan fungsi sosial ruang publik sekitar. Pembuatan jalan umum terpadu memadukan aspek perlindungan keamanan perumahan dengan pemenuhan akses fasilitas vital warga kampung bawah."
+            },
+            {
+                id: 23,
+                tag: "Sila Keempat – Kebijakan Krisis Pangan Sorgum",
+                q: "Dalam merespons ancaman krisis pangan global, kepala dinas pertanian sebuah provinsi mengusulkan program konversi lahan pertanian lokal dari padi menjadi sorgum secara massal karena tanaman tersebut lebih tahan cuaca ekstrem. Namun, mayoritas kelompok tani di wilayah tersebut menolak keras karena mereka belum familier dengan teknik budi daya sorgum dan khawatir pasar tidak menyerap hasil panen mereka.<br><br>Sikap kepemimpinan kepala dinas yang paling mencerminkan 'Hikmat Kebijaksanaan' dalam menghadapi penolakan tersebut adalah...",
+                options: {
+                    A: "Tetap menjalankan konversi lahan secara wajib di seluruh wilayah demi mencapai target ketahanan pangan makro nasional yang lebih mendesak.",
+                    B: "Membatalkan rencana konversi secara total dan membiarkan petani tetap menanam padi konvensional meskipun risiko gagal panen akibat cuaca sangat tinggi.",
+                    C: "Melakukan pemungutan suara (voting) di tingkat gabungan kelompok tani untuk mengambil keputusan berdasarkan suara terbanyak.",
+                    D: "Menghentikan pemberian subsidi pupuk padi bagi kelompok tani yang menolak sebagai instrumen penekanan agar mereka patuh pada program pemerintah.",
+                    E: "Mengalokasikan sebagian lahan percontohan milik pemerintah untuk demplot (demonstration plot) sorgum, memberikan jaminan harga serap minimum (floor price), serta melatih perwakilan petani secara bertahap."
+                },
+                correct: "E",
+                rationale: "Sikap kepala dinas yang menyediakan lahan percontohan, pelatihan, dan jaminan harga menunjukkan penyelesaian masalah secara bijaksana dengan menghargai kekhawatiran masyarakat (petani) tanpa harus memaksakan kehendak atau langsung menyerah pada keadaan, selaras dengan esensi Sila Keempat Pancasila."
+            },
+            {
+                id: 24,
+                tag: "Sila Ketiga – Sekat Primordial Aparatur Baru",
+                q: "Dalam sebuah kementerian negara menerima penempatan puluhan pegawai negeri sipil (PNS) baru dari berbagai daerah melalui program pemerataan aparatur. Di lingkungan kerja yang baru, para pegawai baru ini cenderung berkumpul dan membentuk kelompok-kelompok informal berdasarkan asal daerah dan suku yang sama. Pola sosiologis ini mulai memengaruhi profesionalisme kerja, di mana koordinasi antar-divisi menjadi lambat akibat adanya sekat-sekat kelompok primordial tersebut.<br><br>Sebagai kepala biro sumber daya manusia (SDM), strategi mana yang paling akurat untuk mengimplementasikan prinsip Sila Ketiga Pancasila?",
+                options: {
+                    A: "Memberikan teguran tertulis dan sanksi disiplin bagi pegawai yang kedapatan berdiskusi menggunakan bahasa daerah di lingkungan kantor.",
+                    B: "Membubuhi mutasi kerja bagi pegawai yang dinilai terlalu vokal dalam memimpin kelompok informal kedaerahan tersebut ke kantor wilayah terpencil.",
+                    C: "Merancang proyek lintas fungsi (cross-functional project) secara acak yang memaksa pegawai dari berbagai latar belakang suku melebur dalam satu tim dengan target capaian kolektif.",
+                    D: "Mengimbau para pegawai melalui surat edaran resmi untuk melupakan identitas budaya asal mereka demi menjaga nama baik korps kementerian.",
+                    E: "Mengadakan kelas ceramah wawasan kebangsaan secara rutin setiap hari Senin sebelum jam kerja dimulai."
+                },
+                correct: "C",
+                rationale: "Untuk mengimplementasikan Sila Ketiga (Persatuan Indonesia), strategi yang paling efektif dan substantif adalah menciptakan wadah kerja sama konkret yang meleburkan sekat-sekat primordial tersebut melalui cross-functional project, sehingga rasa persatuan terbangun lewat interaksi kerja yang nyata."
+            },
+            {
+                id: 25,
+                tag: "Sila Kedua – Jurnalistik Clickbait Korban Vulgar",
+                q: "Di era ledakan informasi digital, sebuah perusahaan media siber berlomba-lomba mengejar metrik clickbait (umpan klik) demi meningkatkan pendapatan iklan. Dalam sebuah kasus kecelakaan lalu lintas tragis yang menimpa seorang figur publik, jurnalis media tersebut memublikasikan foto-foto kondisi fisik korban secara vulgar tanpa sensor, serta mengekspos histeria keluarga di rumah duka demi mendapatkan jangkauan keterbacaan yang tinggi.<br><br>Ditinjau dari sudut pandang Sila Kedua Pancasila, pelanggaran etis mendasar apa yang dilakukan oleh perusahaan media tersebut?",
+                options: {
+                    A: "Melanggar hak atas kebebasan pers yang bertanggung jawab di dalam ruang digital nasional.",
+                    B: "Menurunkan kualitas jurnalisme investigatif yang menjadi pilar utama demokrasi modern.",
+                    C: "Menyebabkan penurunan reputasi perusahaan media tersebut di mata pengiklan internasional.",
+                    D: "Meroduksi dan mengeksploitasi penderitaan serta kedukaan manusia sebagai komoditas komersial, sehingga mencederai harkat, martabat, dan empati kemanusiaan.",
+                    E: "Mengabaikan regulasi pemerintah terkait pembatasan konten kekerasan di platform media massa digital."
+                },
+                correct: "D",
+                rationale: "Sila Kedua menekankan pada Kemanusiaan yang Adil dan Beradab. Tindakan mengeksploitasi penderitaan fisik korban kecelakaan dan kesedihan keluarga demi keuntungan materi merupakan pelanggaran berat terhadap harkat dan martabat manusia serta hilangnya rasa empati kemanusiaan."
+            }
+        ];
+
+        // State Global Aplikasi
+        let currentIdx = 0;
+        let jawabanPeserta = Array(bankSoal.length).fill(null);
+        let statusRagu = Array(bankSoal.length).fill(false);
+        let sisaWaktu = 20 * 60; // Diubah sesuai permintaan: 20 menit (dalam detik)
+        let timerInterval = null;
+
+        // Memulai Jalannya Ujian
+        function startExam(event) {
+            event.preventDefault();
+            const inputName = document.getElementById('username').value.trim();
+            if(!inputName) return;
+
+            document.getElementById('display-name').innerText = inputName;
+            document.getElementById('login-page').classList.add('hidden');
+            document.getElementById('exam-page').classList.remove('hidden');
+
+            initGridNumbers();
+            renderQuestion();
+            startTimer();
+        }
+
+        // Fungsi Timer Mundur
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                if(sisaWaktu <= 0) {
+                    clearInterval(timerInterval);
+                    alert("Waktu pengerjaan (20 menit) telah habis! Mengunci jawaban dan beralih ke halaman reviu.");
+                    finishExamDirectly();
+                    return;
+                }
+                sisaWaktu--;
+                const menit = String(Math.floor(sisaWaktu / 60)).padStart(2, '0');
+                const detik = String(sisaWaktu % 60).padStart(2, '0');
+                document.getElementById('timer').innerText = `${menit}:${detik}`;
+            }, 1000);
+        }
+
+        // Menginisiasi Kotak Panel Navigasi
+        function initGridNumbers() {
+            const grid = document.getElementById('number-grid');
+            grid.innerHTML = '';
+            
+            bankSoal.forEach((soal, index) => {
+                const btn = document.createElement('button');
+                btn.id = `num-btn-${index}`;
+                btn.onclick = () => jumpToQuestion(index);
+                btn.className = getNumberClass(index);
+                
+                btn.innerHTML = `
+                    <span class="block text-sm font-bold">${soal.id}</span>
+                    <span id="num-val-${index}" class="text-[10px] uppercase font-semibold block mt-0.5 min-h-[14px]">-</span>
+                `;
+                grid.appendChild(btn);
+            });
+            updateProgressText();
+        }
+
+        // Atur Kelas Warna CSS untuk Nomor Navigasi
+        function getNumberClass(index) {
+            let baseClass = "p-2 rounded-md border text-center transition-all flex flex-col justify-between items-center select-none cursor-pointer duration-200 ";
+            
+            if (index === currentIdx) {
+                baseClass += "ring-4 ring-blue-400 border-blue-600 scale-105 z-10 ";
+            }
+
+            if (statusRagu[index]) {
+                return baseClass + "bg-yellow-500 text-white border-yellow-600";
+            } else if (jawabanPeserta[index] !== null) {
+                return baseClass + "bg-green-600 text-white border-green-700";
+            } else {
+                return baseClass + "bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100";
+            }
+        }
+
+        // Render Soal dan Opsi ke Layar
+        function renderQuestion() {
+            const soalAktif = bankSoal[currentIdx];
+            
+            document.getElementById('current-question-title').innerText = soalAktif.id;
+            document.getElementById('question-text').innerHTML = soalAktif.q;
+
+            // Atur Visibilitas Status Ragu Atas
+            const badgeRagu = document.getElementById('status-ragu-badge');
+            if(statusRagu[currentIdx]) {
+                badgeRagu.classList.remove('hidden');
+                document.getElementById('btn-ragu').className = "px-4 py-2 bg-amber-600 text-white text-xs md:text-sm font-bold rounded shadow transition-all";
+            } else {
+                badgeRagu.classList.add('hidden');
+                document.getElementById('btn-ragu').className = "px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-white text-xs md:text-sm font-bold rounded shadow transition-all";
+            }
+
+            // Render Wadah Pilihan Ganda
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+
+            Object.entries(soalAktif.options).forEach(([key, text]) => {
+                const isSelected = jawabanPeserta[currentIdx] === key;
+                
+                const optWrapper = document.createElement('label');
+                optWrapper.className = `flex items-start p-3.5 border rounded-lg cursor-pointer transition-all select-none gap-3 ${
+                    isSelected 
+                    ? 'bg-blue-50 border-blue-500 ring-1 ring-blue-400 text-blue-900 font-medium' 
+                    : 'bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-700'
+                }`;
+
+                optWrapper.innerHTML = `
+                    <input type="radio" name="jawaban" value="${key}" ${isSelected ? 'checked' : ''} 
+                        onclick="saveAnswer('${key}')" 
+                        class="mt-1 w-4 h-4 text-blue-600 border-slate-300 focus:ring-blue-500 shrink-0">
+                    <div class="flex gap-2">
+                        <span class="font-bold text-blue-600">${key}.</span>
+                        <span class="text-sm md:text-base">${text}</span>
+                    </div>
+                `;
+                optionsContainer.appendChild(optWrapper);
+            });
+
+            // Atur Dinamika Tombol Navigasi Bawah
+            document.getElementById('btn-prev').disabled = (currentIdx === 0);
+            
+            // Munculkan Tombol 'Selesai' Khusus di Nomor Terakhir (Nomor 25)
+            const btnNext = document.getElementById('btn-next');
+            if(currentIdx === bankSoal.length - 1) {
+                btnNext.innerHTML = "SELESAI UJIAN";
+                btnNext.className = "px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-xs md:text-sm font-bold rounded shadow transition-all animate-pulse";
+            } else {
+                btnNext.innerHTML = "SOAL BERIKUTNYA &rarr;";
+                btnNext.className = "px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs md:text-sm font-bold rounded shadow transition-all";
+            }
+
+            refreshGridStyle();
+            
+            // Memicu Pemrosesan Render Ulang Formula Matematika oleh MathJax
+            if (window.MathJax && window.MathJax.typesetPromise) {
+                window.MathJax.typesetPromise();
+            }
+        }
+
+        function saveAnswer(pilihanValue) {
+            jawabanPeserta[currentIdx] = pilihanValue;
+            document.getElementById(`num-val-${currentIdx}`).innerText = pilihanValue;
+            renderQuestion();
+            updateProgressText();
+        }
+
+        function toggleRagu() {
+            statusRagu[currentIdx] = !statusRagu[currentIdx];
+            renderQuestion();
+        }
+
+        function nextQuestion() {
+            if(currentIdx === bankSoal.length - 1) {
+                // Evaluasi Tombol Selesai di Nomor Terakhir
+                const adaRagu = statusRagu.includes(true);
+                if(adaRagu) {
+                    alert("Maaf, Anda tidak dapat mengakhiri tes karena masih ada nomor yang ditandai RAGU-RAGU.");
+                    return;
+                }
+
+                if(confirm("Apakah Anda yakin ingin menyelesaikan ujian dan melihat koreksi pembahasan?")) {
+                    finishExamDirectly();
+                }
+            } else {
+                currentIdx++;
+                renderQuestion();
+            }
+        }
+
+        function prevQuestion() {
+            if(currentIdx > 0) {
+                currentIdx--;
+                renderQuestion();
+            }
+        }
+
+        function jumpToQuestion(targetIndex) {
+            currentIdx = targetIndex;
+            renderQuestion();
+        }
+
+        function refreshGridStyle() {
+            bankSoal.forEach((_, index) => {
+                const btn = document.getElementById(`num-btn-${index}`);
+                if(btn) btn.className = getNumberClass(index);
+            });
+        }
+
+        function updateProgressText() {
+            const totalTerjawab = jawabanPeserta.filter(x => x !== null).length;
+            document.getElementById('progress-text').innerText = `${totalTerjawab} / ${bankSoal.length} Terjawab`;
+        }
+
+        // ================= KOREKSI AKHIR & INTEGRASI PEMBAHASAN =================
+        function finishExamDirectly() {
+            clearInterval(timerInterval);
+            
+            // Hitung Skor Akhir (Skala 100)
+            let jumlahBenar = 0;
+            bankSoal.forEach((soal, index) => {
+                if(jawabanPeserta[index] === soal.correct) {
+                    jumlahBenar++;
+                }
+            });
+            
+            const skorAkhir = Math.round((jumlahBenar / bankSoal.length) * 100);
+
+            // Tampilkan Elemen Dom Hasil
+            document.getElementById('exam-page').classList.add('hidden');
+            document.getElementById('result-page').classList.remove('hidden');
+            
+            document.getElementById('result-name').innerText = document.getElementById('username').value;
+            document.getElementById('final-score').innerText = skorAkhir;
+            document.getElementById('score-ratio').innerText = `${jumlahBenar} / ${bankSoal.length} Benar`;
+
+            // Buat Daftar Koreksi Reviu Pembahasan
+            const reviewContainer = document.getElementById('review-container');
+            reviewContainer.innerHTML = '';
+
+            bankSoal.forEach((soal, index) => {
+                const jawabanUser = jawabanPeserta[index];
+                const statusKoreksi = (jawabanUser === soal.correct);
+                
+                const reviewCard = document.createElement('div');
+                reviewCard.className = `p-5 rounded-lg border bg-white shadow-sm space-y-4 ${
+                    statusKoreksi ? 'border-green-300 ring-2 ring-green-50' : 'border-red-300 ring-2 ring-red-50'
+                }`;
+
+                // Header Card Reviu
+                let headerStatusHtml = statusKoreksi 
+                    ? `<span class="bg-green-100 text-green-800 text-xs px-2.5 py-1 rounded font-bold">BENAR</span>`
+                    : `<span class="bg-red-100 text-red-800 text-xs px-2.5 py-1 rounded font-bold">SALAH / KOSONG</span>`;
+
+                reviewCard.innerHTML = `
+                    <div class="flex items-center justify-between border-b pb-2">
+                        <span class="font-bold text-slate-700">SOAL NOMOR ${soal.id} <span class="text-xs font-normal text-slate-400">(${soal.tag})</span></span>
+                        ${headerStatusHtml}
+                    </div>
+                    <p class="text-slate-800 font-medium leading-relaxed">${soal.q}</p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm bg-slate-50 p-3 rounded">
+                        <div>Jawaban Anda: <span class="font-bold ${statusKoreksi ? 'text-green-600' : 'text-red-600'}">${jawabanUser || 'Tidak Menjawab'}</span></div>
+                        <div>Kunci Jawaban Mutlak: <span class="font-bold text-green-600">${soal.correct}</span></div>
+                    </div>
+
+                    <div class="bg-blue-50 border-l-4 border-blue-500 p-3 text-sm rounded-r">
+                        <span class="block font-bold text-blue-900 mb-1">Rasionalisasi Pembahasan:</span>
+                        <span class="text-blue-950 italic">${soal.rationale}</span>
+                    </div>
+                `;
+                reviewContainer.appendChild(reviewCard);
+            });
+
+            // Re-render MathJax pada halaman pembahasan
+            if (window.MathJax && window.MathJax.typesetPromise) {
+                window.MathJax.typesetPromise();
+            }
+        }
+    </script>
+</body>
+</html>
